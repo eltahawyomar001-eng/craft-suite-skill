@@ -32,18 +32,26 @@ Conventions (everything in pixels, y down, like an image):
 - frames are 0-based here; OpenToonz/tcomposer number them from 1.
 
 Env: OPENTOONZ_HOME (default ~/craft-suite/apps/opentoonz) holds
-OpenToonz.app and its `portablestuff` folder.
+OpenToonz.app and its `portablestuff` folder. OPENTOONZ_BIN overrides the
+folder that holds tcomposer; on Windows it defaults to the installer's
+%ProgramFiles%\\OpenToonz.
 """
 from __future__ import annotations
 
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from typing import Iterable, Sequence
 
 HOME = os.path.expanduser(os.environ.get('OPENTOONZ_HOME', '~/craft-suite/apps/opentoonz'))
-BIN = os.path.join(HOME, 'OpenToonz.app', 'Contents', 'MacOS')
+if sys.platform == 'win32':
+    BIN = os.environ.get('OPENTOONZ_BIN') or os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'), 'OpenToonz')
+    TCOMPOSER = 'tcomposer.exe'
+else:
+    BIN = os.environ.get('OPENTOONZ_BIN') or os.path.join(HOME, 'OpenToonz.app', 'Contents', 'MacOS')
+    TCOMPOSER = 'tcomposer'
 STAGE_INCH = 53.33333  # OpenToonz stage units per inch (Stage::inch)
 DPI = 120.0            # camera and level dpi: 1 level px == 1 camera px
 
@@ -434,10 +442,11 @@ class Scene:
 def render(tnz: str, out_dir: str, name: str, first: int, last: int, threads: int = 4, quiet: bool = True) -> list:
     """tcomposer <scene.tnz> -o <out_dir>/<name>..png -range first last (1-based)."""
     os.makedirs(out_dir, exist_ok=True)
-    cmd = [os.path.join(BIN, 'tcomposer'), os.path.abspath(tnz), '-o', os.path.join(os.path.abspath(out_dir), f'{name}..png'),
+    cmd = [os.path.join(BIN, TCOMPOSER), os.path.abspath(tnz), '-o', os.path.join(os.path.abspath(out_dir), f'{name}..png'),
            '-range', str(first), str(last), '-nthreads', str(threads)]
     # portable mode: OpenToonz finds its `portablestuff` next to the cwd
-    res = subprocess.run(cmd, cwd=HOME, capture_output=True, text=True)
+    res = subprocess.run(cmd, cwd=HOME if os.path.isdir(HOME) else BIN, capture_output=True, text=True,
+                         encoding='utf-8', errors='replace')
     if res.returncode != 0 and 'computed' not in res.stdout:
         raise RuntimeError(f'tcomposer failed ({res.returncode}):\n{res.stdout[-2000:]}\n{res.stderr[-2000:]}')
     frames = [os.path.join(out_dir, f'{name}.{i:04d}.png') for i in range(first, last + 1)]

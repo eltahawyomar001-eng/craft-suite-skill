@@ -36,6 +36,20 @@ Sources: forks in the user's GitHub, clones in `~/craft-suite/repos/<app>`
 from the real CLIs: `reference/<app>.md` next to this file. Read the one for the
 app you're about to use before writing calls.
 
+**On Windows** the same checks are:
+
+```bash
+ls ~/.local/bin/*craft-cli.exe                               # installed CLIs
+py -3 ~/.claude/skills/craft-suite/windows/install_clis.py [app …]   # install / update (SHA-256 + Authenticode)
+py -3 ~/.claude/skills/craft-suite/scripts/gen_reference.py  # refresh reference/ after an update
+py -3 ~/.claude/skills/craft-suite/scripts/craft_mcp.py tools <app>
+```
+
+Use `py -3` wherever this file says `python3`, `blender.exe -b` for headless
+Blender, and Python's `tempfile` where an example writes to `/tmp`.
+`WINDOWS.md` next to this file (written by the setup) records what was
+installed on this PC and what is untested there.
+
 ## 1. Pick the app
 
 **Measure the fit before every task, then use the app that fits (Omar's

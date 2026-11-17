@@ -34,25 +34,29 @@ HOME = os.path.expanduser('~')
 BIN_DIRS = [os.path.join(HOME, '.local', 'bin'), os.path.join(HOME, 'craft-suite', 'bin')]
 # Apps whose MCP server is its own executable (stdio, no `mcp` subcommand).
 MCP_SERVERS = {'concat': 'concat-mcp'}
+WINDOWS = sys.platform == 'win32'
+EXE = '.exe' if WINDOWS else ''
 
 
 def find_cli(app):
-    if os.path.sep in app and os.path.exists(app):
+    if (os.path.sep in app or '/' in app) and os.path.exists(app):
         return app
     if app in MCP_SERVERS:
-        p = shutil.which(MCP_SERVERS[app]) or os.path.join(HOME, 'craft-suite', 'bin', MCP_SERVERS[app])
+        p = shutil.which(MCP_SERVERS[app]) or os.path.join(HOME, 'craft-suite', 'bin', MCP_SERVERS[app] + EXE)
         if os.path.exists(p):
             return p
-        sys.exit(f'{MCP_SERVERS[app]} not found — run ~/craft-suite/install-{app}.sh')
+        sys.exit(f'{MCP_SERVERS[app]} not found — ' + ('see WINDOWS.md in the skill folder' if WINDOWS
+                                                       else f'run ~/craft-suite/install-{app}.sh'))
     name = app if app.endswith('-cli') else f'{app}-cli'
     p = shutil.which(name)
     if p:
         return p
     for d in BIN_DIRS:
-        for c in (os.path.join(d, name), os.path.join(d, app, 'current', name)):
+        for c in (os.path.join(d, name + EXE), os.path.join(d, app, 'current', name + EXE)):
             if os.path.exists(c):
                 return c
-    sys.exit(f'{name} not found — run ~/craft-suite/install-clis.sh {app}')
+    sys.exit(f'{name} not found — run ' + ('py -3 <skill folder>\\windows\\install_clis.py ' if WINDOWS
+                                           else '~/craft-suite/install-clis.sh ') + app)
 
 
 def server_cmd(cli, root, extra=None):
@@ -60,11 +64,11 @@ def server_cmd(cli, root, extra=None):
     file access take --automation-read-root/--automation-write-root (headless);
     the others start a headless in-process session and open files by path.
     A dedicated server executable (*-mcp, e.g. concat-mcp) is run as is."""
-    if cli.endswith('-mcp'):
+    if os.path.splitext(cli)[0].endswith('-mcp'):
         return [cli] + (extra or [])
     if extra:
         return [cli, 'mcp'] + extra
-    h = subprocess.run([cli, '--help'], capture_output=True, text=True)
+    h = subprocess.run([cli, '--help'], capture_output=True, text=True, encoding='utf-8', errors='replace')
     help_txt = h.stdout + h.stderr
     mcp_line = next((ln for ln in help_txt.splitlines() if ' mcp' in ln and 'cli' in ln), '')
     if '--automation-read-root' in help_txt:
@@ -76,7 +80,8 @@ def server_cmd(cli, root, extra=None):
 
 class Session:
     def __init__(self, cmd):
-        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                  encoding='utf-8', errors='replace', bufsize=1)
         self.n = 0
         init = self.req('initialize', {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "craft-suite-skill", "version": "1"}})
         self.info = init.get('result', {}).get('serverInfo')
