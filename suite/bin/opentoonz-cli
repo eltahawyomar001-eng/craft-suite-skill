@@ -1,0 +1,32 @@
+#!/bin/zsh
+# OpenToonz, headless, for the craft suite.
+#   opentoonz-cli render <scene.tnz> <out_dir> [first last]   render with tcomposer (frames 1-based)
+#   opentoonz-cli script <file.toonzscript>                   run an OpenToonz script (QtScript)
+#   opentoonz-cli gui [scene.tnz]                             open the app (to look, or to hand-animate)
+#   opentoonz-cli tool <tcomposer|tconverter|tcleanup> …      any bundled tool, raw
+#   opentoonz-cli version
+# Scenes are best built with ~/.claude/skills/craft-suite/scripts/toonz.py.
+set -e
+HOME_OT=${OPENTOONZ_HOME:-$HOME/craft-suite/apps/opentoonz}
+BIN="$HOME_OT/OpenToonz.app/Contents/MacOS"
+[ -x "$BIN/tcomposer" ] || { echo "OpenToonz not installed: run ~/craft-suite/install-opentoonz.sh"; exit 1; }
+cmd=${1:-help}; shift || true
+abs() { python3 -c 'import os,sys;print(os.path.abspath(sys.argv[1]))' "$1"; }
+case "$cmd" in
+  render)
+    scene=$(abs "$1"); out=$(abs "$2"); name=$(basename "$scene" .tnz)
+    mkdir -p "$out"
+    range=()
+    [ -n "${3:-}" ] && range=(-range "$3" "$4")
+    # portable mode: OpenToonz looks for ./portablestuff next to the cwd
+    cd "$HOME_OT" && "$BIN/tcomposer" "$scene" -o "$out/$name..png" "${range[@]}" -nthreads 4 ;;
+  script)
+    f=$(abs "$1"); cd "$HOME_OT" && "$BIN/OpenToonz" "$f" ;;
+  gui)
+    if [ -n "${1:-}" ]; then f=$(abs "$1"); cd "$HOME_OT" && open -a "$HOME_OT/OpenToonz.app" "$f"; else cd "$HOME_OT" && open "$HOME_OT/OpenToonz.app"; fi ;;
+  tool)
+    t=$1; shift; cd "$HOME_OT" && "$BIN/$t" "$@" ;;
+  version)
+    echo "OpenToonz $(cat "$HOME_OT/VERSION" 2>/dev/null || echo '?') at $HOME_OT"; cd "$HOME_OT" && "$BIN/tcomposer" -version 2>&1 | head -2 ;;
+  *) sed -n 2,8p "$0" ;;
+esac

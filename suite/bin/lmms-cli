@@ -1,0 +1,21 @@
+#!/bin/zsh
+# LMMS, headless, for the craft suite (soundtrack: arrange, refine, loop).
+#   lmms-cli render <song.mmp> [out.wav] [--loop]   render a project (48 kHz, 32-bit float WAV)
+#   lmms-cli py <script.py> [args…]                 run a script that does `from lmms import Song`
+#   lmms-cli presets                                list instrument presets (Song.track(preset=…))
+#   lmms-cli gui [song.mmp]                         open LMMS to look or listen
+#   lmms-cli version
+# Projects are best built with ~/.claude/skills/craft-suite/scripts/audio/lmms.py.
+set -e
+APP=${LMMS_APP:-$HOME/craft-suite/apps/lmms/LMMS.app}
+AUDIO=${CRAFT_SKILL_DIR:-$HOME/.claude/skills/craft-suite}/scripts/audio
+[ -x "$APP/Contents/MacOS/lmms" ] || { echo "LMMS not installed: run ~/craft-suite/install-audio.sh lmms"; exit 1; }
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  render)  python3 "$AUDIO/lmms.py" render "$@" ;;
+  presets) python3 "$AUDIO/lmms.py" presets ;;
+  py)      PYTHONPATH="$AUDIO${PYTHONPATH:+:$PYTHONPATH}" python3 "$@" ;;
+  gui)     if [ -n "${1:-}" ]; then open -a "$APP" "$1"; else open "$APP"; fi ;;
+  version) echo "LMMS $(cat "$APP/../VERSION" 2>/dev/null || echo '?') at $APP" ;;
+  *) sed -n 2,7p "$0" ;;
+esac

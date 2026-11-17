@@ -1,0 +1,11 @@
+#!/bin/zsh
+# jfxr (sfxr-style effects), offline, for the craft suite (blips, pickups, impacts, UI ticks).
+#   jfxr-render <spec.json|sound.jfxr> <out.wav>   render one sound (44.1 kHz 16-bit mono)
+#   jfxr-render --presets                          list the preset generators
+#   jfxr-render --params                           every parameter: unit, range, default, help
+# A spec is a .jfxr file saved from the jfxr app, or {"preset": "Blip/select", "seed": 7, "params": {…}}.
+set -e
+AUDIO=${CRAFT_SKILL_DIR:-$HOME/.claude/skills/craft-suite}/scripts/audio
+[ -f "$HOME/craft-suite/repos/jfxr/lib/dist/jfxr.min.js" ] || { echo "jfxr not built: run ~/craft-suite/install-audio.sh jfxr"; exit 1; }
+[ $# -gt 0 ] || { sed -n 2,6p "$0"; exit 0; }
+node "$AUDIO/jfxr_render.mjs" "$@"

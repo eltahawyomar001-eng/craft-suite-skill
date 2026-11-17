@@ -1,0 +1,23 @@
+#!/bin/zsh
+# Audacity 3.7, scripted, for the craft suite (final processing: edit, balance, clean, export).
+#   audacity-cli process <in.wav> <out.wav> [--channels N] [--fade-in S] [--fade-out S] "<Command: k=v …>" …
+#   audacity-cli py <script.py> [args…]   run a script that does `from audacity import Audacity`
+#   audacity-cli doc                       the live scripting command reference (names + params)
+#   audacity-cli quit                      quit Audacity
+#   audacity-cli version
+# Every verb quits Audacity when it is done (it holds ~300 MB and its script
+# pipe serves one client per launch anyway).
+set -e
+APP=${AUDACITY_APP:-$HOME/craft-suite/apps/audacity/Audacity.app}
+AUDIO=${CRAFT_SKILL_DIR:-$HOME/.claude/skills/craft-suite}/scripts/audio
+[ -d "$APP" ] || { echo "Audacity not installed: run ~/craft-suite/install-audio.sh audacity"; exit 1; }
+cmd=${1:-help}; shift || true
+done_() { python3 "$AUDIO/audacity.py" quit; }
+case "$cmd" in
+  process) trap done_ EXIT; python3 "$AUDIO/audacity.py" process "$@" ;;
+  doc)     trap done_ EXIT; python3 "$AUDIO/audacity.py" doc ;;
+  py)      trap done_ EXIT; PYTHONPATH="$AUDIO${PYTHONPATH:+:$PYTHONPATH}" python3 "$@" ;;
+  quit)    done_ ;;
+  version) echo "Audacity $(cat "$APP/../VERSION" 2>/dev/null || echo '?') at $APP" ;;
+  *) sed -n 2,9p "$0" ;;
+esac

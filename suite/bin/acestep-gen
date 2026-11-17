@@ -1,0 +1,28 @@
+#!/bin/zsh
+# ACE-Step 1.5, offline, for the craft suite (soundtrack: sketch musical ideas).
+#   acestep-gen --caption "…" [--duration 30] [--bpm 72] [--key "D major"] [--seeds 7 11] [--lm] [--out DIR]
+#   acestep-gen py <script.py> [args…]   run a script that does `from acestep_gen import Studio`
+#   acestep-gen download                 fetch the models (10.1 GB, once)
+#   acestep-gen version
+# Memory: ~6 GB without --lm, ~10 GB with it. It refuses while an iOS simulator
+# is booted (set ACESTEP_ALLOW_SIM=1 to override); run nothing else heavy alongside.
+set -e
+CS=$HOME/craft-suite
+REPO=$CS/repos/ACE-Step-1.5
+AUDIO=${CRAFT_SKILL_DIR:-$HOME/.claude/skills/craft-suite}/scripts/audio
+export ACESTEP_CHECKPOINTS_DIR=${ACESTEP_CHECKPOINTS_DIR:-$CS/models/ace-step}
+[ -x "$REPO/.venv/bin/python" ] || { echo "ACE-Step not installed: run ~/craft-suite/install-audio.sh acestep"; exit 1; }
+guard() {
+  if [ -z "${ACESTEP_ALLOW_SIM:-}" ] && command -v xcrun >/dev/null && xcrun simctl list devices booted 2>/dev/null | grep -q Booted; then
+    echo "acestep-gen: an iOS simulator is booted; shut it down first (ACESTEP_ALLOW_SIM=1 overrides)"; exit 3
+  fi
+}
+cmd=${1:-help}
+case "$cmd" in
+  download) exec "$CS/install-audio.sh" acestep-models ;;
+  version)  echo "ACE-Step 1.5 $(cd "$REPO" && git rev-parse --short HEAD) at $REPO, models in $ACESTEP_CHECKPOINTS_DIR"
+            ls "$ACESTEP_CHECKPOINTS_DIR" 2>/dev/null | sed 's/^/  /' ;;
+  py)       shift; guard; PYTHONPATH="$AUDIO${PYTHONPATH:+:$PYTHONPATH}" "$REPO/.venv/bin/python" "$@" ;;
+  --*)      guard; PYTHONPATH="$AUDIO${PYTHONPATH:+:$PYTHONPATH}" "$REPO/.venv/bin/python" "$AUDIO/acestep_gen.py" "$@" ;;
+  *) sed -n 2,8p "$0" ;;
+esac

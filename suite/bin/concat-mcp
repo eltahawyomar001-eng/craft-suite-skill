@@ -1,0 +1,16 @@
+#!/bin/zsh
+# Concat (short-form video editor), headless, for the craft suite.
+#   concat-mcp                 the MCP server on stdio, headless (never opens a window)
+#   concat-mcp version         installed version
+# Drive it with: python3 ~/.claude/skills/craft-suite/scripts/craft_mcp.py run concat calls.json
+# Files can be read and written under $HOME plus CONCAT_MCP_ROOTS (set below to
+# include the session scratch area under /private/tmp).
+set -e
+APP=${CONCAT_HOME:-$HOME/craft-suite/apps/concat}/Concat.app
+BIN="$APP/Contents/MacOS/concat"
+[ -x "$BIN" ] || { echo "Concat not installed: run ~/craft-suite/install-concat.sh" >&2; exit 1; }
+case "${1:-}" in
+  version) cat "${APP:h}/VERSION" 2>/dev/null; exit 0 ;;
+esac
+export CONCAT_MCP_ROOTS=${CONCAT_MCP_ROOTS:-$HOME:/private/tmp:/tmp}
+exec "$BIN" --mcp headless

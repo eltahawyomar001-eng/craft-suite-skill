@@ -1,0 +1,23 @@
+#!/bin/zsh
+# Surge XT's engine (surgepy), offline, for the craft suite (SFX, UI sounds, synth textures).
+#   surge-render py <script.py> [args…]                        run a sound-design script (`from surge import Surge`)
+#   surge-render note <patch> <out.wav> [key] [seconds] [hold] render one note of a patch
+#   surge-render patches [filter]                              list the factory + third-party patches
+#   surge-render params [patch]                                every parameter with its range and value
+#   surge-render version
+# Runs in the Python surgepy was built for, with numpy (add packages: SURGE_WITH="scipy soundfile").
+set -e
+HERE=${SURGE_HOME:-$HOME/craft-suite/apps/surge}
+AUDIO=${CRAFT_SKILL_DIR:-$HOME/.claude/skills/craft-suite}/scripts/audio
+ls "$HERE"/surgepy*.so >/dev/null 2>&1 || { echo "Surge XT not built: run ~/craft-suite/install-audio.sh surge"; exit 1; }
+PY=$(cat "$HERE/PYTHON")
+with=(--with numpy)
+for p in ${=SURGE_WITH:-}; do with+=(--with "$p"); done
+run() { PYTHONPATH="$AUDIO${PYTHONPATH:+:$PYTHONPATH}" uv run --quiet --no-project --python "$PY" "${with[@]}" python "$@"; }
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  py)      run "$@" ;;
+  note|patches|params) run "$AUDIO/surge.py" "$cmd" "$@" ;;
+  version) echo "Surge XT (surgepy) $(cat "$HERE/VERSION" 2>/dev/null || echo '?') at $HERE, Python $PY" ;;
+  *) sed -n 2,8p "$0" ;;
+esac
