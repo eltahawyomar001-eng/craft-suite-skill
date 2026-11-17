@@ -23,15 +23,12 @@ animations and video from a plain request, without opening the apps.
 - **Windows 10 or 11**, x64 or ARM64.
 - **An agent with a terminal.** Claude Code on Windows also needs Git for
   Windows.
-- **Git, Python 3.11 or newer, and the GitHub CLI (`gh`).** The agent
-  installs any that are missing with winget, after asking you.
-- **A GitHub sign-in you do yourself.** Run `gh auth login` in a terminal
-  (in Claude Code, type `! gh auth login`). The agent never handles your
-  password or tokens.
-- **Access to the skill repo**,
-  `github.com/eltahawyomar001-eng/craft-suite-skill`. It's private: send
-  Omar your GitHub username, then accept the invite GitHub emails you. If
-  you were sent `craft-suite-skill.zip` instead, that works too.
+- **Git and Python 3.11 or newer.** The agent installs either one if it's
+  missing, with winget, after asking you.
+- **No GitHub account.** The skill repo,
+  `github.com/eltahawyomar001-eng/craft-suite-skill`, is public, and the
+  agent downloads the apps through GitHub's public pages. If you were sent
+  `craft-suite-skill.zip` instead, that works too.
 - **Disk space.** About 2 GB for the apps. The optional audio pipeline
   needs about 15 GB more, and its music model really wants an NVIDIA GPU.
 
@@ -53,7 +50,7 @@ Nothing here costs money.
 ## Settings
 
 ```
-SKILL_SOURCE = eltahawyomar001-eng/craft-suite-skill        # GitHub repo (private: you need an invite),
+SKILL_SOURCE = https://github.com/eltahawyomar001-eng/craft-suite-skill.git   # public repo,
                                                           # or the full path to craft-suite-skill.zip
 SKILL_DIR    = %USERPROFILE%\.claude\skills\craft-suite   # Claude Code.
                                                           # Codex: %USERPROFILE%\.codex\skills\craft-suite
@@ -136,30 +133,38 @@ tell me why.
      means arm64);
    - Windows version;
    - free disk space and RAM.
-2. Check the tools: `git --version`, `gh --version`, `gh auth status` and
-   `py -3 --version` (3.11 or newer).
-   - If any are missing, list them and ask me once. Then install them with
-     winget: `Git.Git`, `GitHub.cli`, `Python.Python.3.12`.
-   - If `gh` isn't signed in, ask me to run `gh auth login` myself.
-3. Know your shell. Claude Code on Windows runs commands through Git Bash.
+2. Check the tools: `git --version` and `py -3 --version` (3.11 or newer).
+   If either is missing, list them and ask me once. Then install them with
+   winget: `Git.Git`, `Python.Python.3.12`.
+3. **I have no GitHub account.**
+   - Don't install `gh` and don't ask me to sign in to anything.
+   - Read release information from GitHub's public API with
+     `Invoke-RestMethod`, for example
+     `https://api.github.com/repos/<owner>/<repo>/releases/latest`.
+   - Download files from each asset's `browser_download_url` with
+     `Invoke-WebRequest`.
+   - Without an account the API allows 60 requests an hour. Save each answer
+     to a file and reuse it instead of asking again. If you hit the limit,
+     wait for the reset time in the response; never work around it.
+4. Know your shell. Claude Code on Windows runs commands through Git Bash.
    There, run PowerShell scripts with
    `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`. In Git
    Bash, `~` and `%USERPROFILE%` are the same folder.
-4. Create SUITE_DIR with these folders: `bin`, `downloads`, `apps` and
+5. Create SUITE_DIR with these folders: `bin`, `downloads`, `apps` and
    `projects`.
-5. Create a Python venv at `SUITE_DIR\.venv` and install the skill's
+6. Create a Python venv at `SUITE_DIR\.venv` and install the skill's
    verification toolkit: `numpy pillow opencv-python-headless ezdxf pypdf
    shapely`.
 
-**Check:** every tool prints its version, `gh` is signed in, and the venv
-imports all six packages.
+**Check:** git and Python print their versions, one call to the public API
+works (`https://api.github.com/repos/storytold/vectorcraft/releases/latest`
+returns a tag name), and the venv imports all six packages.
 
 ## Phase 2: get the skill
 
 1. Get the files:
-   - **Repo:** `gh repo clone <SKILL_SOURCE> "<SKILL_DIR>"`. It's private, so
-     this works only after I've accepted the invite and signed in to `gh`. If
-     it fails with "not found", ask me to check the invite.
+   - **Repo:** `git clone <SKILL_SOURCE> "<SKILL_DIR>"`. The repo is public,
+     so no sign-in is needed.
    - **Zip:** expand it into a new, empty folder first and look at what's
      inside. Then move the `craft-suite` folder to SKILL_DIR.
 2. Track your changes in git:
@@ -190,11 +195,12 @@ check they make that still applies on Windows.
 
 **What it does for each app:**
 
-1. Find the latest release of `storytold/<app>` with `gh release view`, and
-   pick `<app>-<ver>-windows-<arch>-portable.zip`. If there is none, skip the
-   app and note it.
-2. Download the zip and `SHA256SUMS.txt` into
-   `SUITE_DIR\downloads\<app>\<ver>\`. Compare the zip's
+1. Find the latest release of `storytold/<app>` from the public API
+   (`https://api.github.com/repos/storytold/<app>/releases/latest`), and pick
+   `<app>-<ver>-windows-<arch>-portable.zip` from its `assets`. If there is
+   none, skip the app and note it.
+2. Download the zip and `SHA256SUMS.txt` from their `browser_download_url`s
+   into `SUITE_DIR\downloads\<app>\<ver>\`. Compare the zip's
    `Get-FileHash -Algorithm SHA256` with the listed hash. On a mismatch,
    stop.
 3. Expand the zip into `SUITE_DIR\bin\<app>\<ver>\` and find
@@ -247,8 +253,9 @@ for every installed app.
 ## Phase 5: OpenToonz (only if OPENTOONZ = yes)
 
 1. Download `OpenToonzSetup.exe` from the latest release of
-   `opentoonz/opentoonz`. Verify its SHA-256 against GitHub's asset digest
-   (`gh api repos/opentoonz/opentoonz/releases/latest`: `assets[].digest`).
+   `opentoonz/opentoonz`. Verify its SHA-256 against GitHub's asset digest:
+   the `digest` field of that asset in
+   `https://api.github.com/repos/opentoonz/opentoonz/releases/latest`.
 2. The installer needs admin rights. Ask me, and run it only after I say yes.
 3. Find `tcomposer.exe` and OpenToonz's stuff folder (by default
    `C:\OpenToonz stuff`).

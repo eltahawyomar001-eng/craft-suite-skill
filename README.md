@@ -22,9 +22,9 @@ The skill was built and tested on macOS. `SKILL.md` is what the agent reads.
 ## Install on macOS (Claude Code)
 
 ```bash
-gh repo clone eltahawyomar001-eng/craft-suite-skill ~/.claude/skills/craft-suite
+git clone https://github.com/eltahawyomar001-eng/craft-suite-skill.git ~/.claude/skills/craft-suite
 mkdir -p ~/craft-suite && cp -R ~/.claude/skills/craft-suite/suite/. ~/craft-suite/
-~/craft-suite/install-clis.sh        # verified CLIs (SHA-256 + Apple Developer ID)
+~/craft-suite/install-clis.sh        # verified CLIs (SHA-256 + Apple Developer ID); needs the GitHub CLI, signed in
 ```
 
 Then restart Claude Code and ask, for example: "use the craft suite to make an
@@ -33,7 +33,7 @@ app icon set for my app".
 ## Install on Windows
 
 Open `WINDOWS_SETUP.md` and follow the instructions at the top. You send the
-prompt to your agent, and it does the rest.
+prompt to your agent, and it does the rest. No GitHub account is needed.
 
 ## Licences
 
