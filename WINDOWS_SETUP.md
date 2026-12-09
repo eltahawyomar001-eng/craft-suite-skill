@@ -44,7 +44,7 @@ AUDIO      = no    # music and sound pipeline: very large, slow, untested on Win
 The person approved all of this when they sent you here. Don't ask again:
 
 - installing Git and Python 3.12 with winget, if they are missing;
-- downloading and installing the 16 Crafting Apps' CLIs (about 1.4 GB of
+- downloading and installing the 16 Crafting Apps' CLIs (about 2 GB of
   downloads; the zips are deleted after they are checked);
 - installing OpenToonz, plus Python packages in a venv inside SUITE_DIR;
 - adding `%USERPROFILE%\.local\bin` to their user PATH;

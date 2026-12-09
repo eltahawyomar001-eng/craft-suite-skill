@@ -56,7 +56,7 @@ finish, without asking me questions along the way.
 The agent installs the apps' Windows command-line tools with
 `windows/install_clis.py`, which checks each download against the release's
 SHA-256 sums and its signature. It then runs a few test jobs and reports. Most
-of the time goes into downloading about 1.4 GB.
+of the time goes into downloading about 2 GB.
 
 ## Licences
 
